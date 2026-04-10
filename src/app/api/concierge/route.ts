@@ -183,18 +183,26 @@ export async function POST(req: Request) {
       }
     }
 
+    // Sort by fame (review count) before sending to AI for ranking
+    enrichedPlaces.sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0));
+
     // ----------------------------------------------------
     // PHASE 4: KIMI K2 RANKING & EDITORIAL REASONING
     // ----------------------------------------------------
     const rankPrompt = `
-      You are Aura, an elite Michelin-level culinary concierge. 
+      You are Taster, an elite Michelin-level culinary concierge. 
       The user originally requested: "${intentText}".
-      Here are up to 8 potential restaurant matches with actual data (Yelp/Google rating/distance/cuisine):
+      
+      Here is a list of potential restaurant matches nearby. 
+      IMPORTANT: Prioritize "famous and established" restaurants—those with high review counts and long-standing reputations—while still ensuring they match the user's specific vibe and cuisine request.
+      
+      Matches (Sorted by popularity/review count):
       ${JSON.stringify(enrichedPlaces, null, 2)}
 
-      Step 1: Filter and Select the absolutely best 3 to 5 restaurants from this list that match the vibe, budget, and occasion of the user. Do not select poorly rated places unless it is the only option.
-      Step 2: Generate appealing signature "key dishes" for them based on their cuisine if you know them, or invent plausible mouth-watering ones.
-      Step 3: Write a 1-2 sentence personalized explanation for EACH, explaining WHY this specific place uniquely fits their request. Output in a highly editorial, magazine-like, warm, authoritative, tactile tone.
+      Step 1: Filter and Select the absolutely best 3 to 5 restaurants from this list. Favor local legends and established favorites that match the vibe, budget, and occasion. 
+      Step 2: Generate appealing signature "key dishes" for them based on their cuisine.
+      Step 3: Write a 1-2 sentence personalized explanation for EACH, explaining WHY this specific place uniquely fits their request, highlighting its "established" status where applicable. 
+      Output in a highly editorial, magazine-like, warm, authoritative, tactile tone.
 
       Return EXACTLY A JSON ARRAY. The schema for EACH object MUST be:
       {
